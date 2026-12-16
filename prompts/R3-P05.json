@@ -1,0 +1,54 @@
+﻿{
+  "prompt_id": "R3-P05",
+  "date": "2026-12-14",
+  "member": "Can Mihael Gur(R3)",
+  "tool": "ChatGPT (GPT-6.2)",
+  "record_type": "Retrospective grouped English summary of actual exchanges; not an original agentic prompt.",
+  "request_summary": "Choose a fictional game platform and agree on the schema and connection contract.",
+  "role": "R3 software development assistant",
+  "goal": "Define the R3/R4 database interface",
+  "context": "R3 supplies the API; R4 supplies the final database and Compose configuration.",
+  "constraints": [
+    "Two related tables with at least ten rows each in the final database.",
+    "Use port 8080 and an environment-based connection string."
+  ],
+  "tools": [
+    "SQL",
+    "ASP.NET Core configuration",
+    "Docker Compose"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "plan",
+      "task": "Choose the database and topic."
+    },
+    {
+      "step": 2,
+      "type": "act",
+      "task": "Define tables, keys and endpoint names."
+    },
+    {
+      "step": 3,
+      "type": "verify",
+      "task": "Share the contract with R4."
+    }
+  ],
+  "stop_criterion": "The schema and connection settings are communicated to R4.",
+  "output_format": "A concise technical specification.",
+  "result": {
+    "used": true,
+    "observed_result": "PostgreSQL, projectdb, developers(id,name), games(id,name,price,developer_id), service db, user project, DB_PASSWORD and ConnectionStrings__Main were selected. The user reported coordination was completed; R4 files were not inspected.",
+    "changes_made": "Interface for app/Program.cs, db/init.sql, compose.yaml",
+    "related_file": "Interface for app/Program.cs, db/init.sql, compose.yaml"
+  },
+  "source_records": [
+    "R3-P11",
+    "R3-P12"
+  ],
+  "original_request_paraphrases": [
+    "Let us choose a simple database topic ourselves; a game store is suitable.",
+    "Make a short list of my choices that affect R4 or the rest of the project."
+  ]
+}
+

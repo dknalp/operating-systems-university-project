@@ -1,0 +1,57 @@
+﻿{
+  "prompt_id": "R3-P04",
+  "date": "2026-12-14",
+  "member": "Can Mihael Gur(R3)",
+  "tool": "ChatGPT (GPT-6.2)",
+  "record_type": "Retrospective grouped English summary of actual exchanges; not an original agentic prompt.",
+  "request_summary": "Create a minimal ASP.NET Core project and configure SDK selection.",
+  "role": "R3 software development assistant",
+  "goal": "Create the .NET 10 API project",
+  "context": "Local app branch; .NET 10 and 11 installed.",
+  "constraints": [
+    "Target net10.0.",
+    "Keep R3 source in app/."
+  ],
+  "tools": [
+    ".NET CLI",
+    "Visual Studio",
+    "PowerShell"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "plan",
+      "task": "Create the project and .gitignore."
+    },
+    {
+      "step": 2,
+      "type": "act",
+      "task": "Configure global.json for .NET 10 SDK selection."
+    },
+    {
+      "step": 3,
+      "type": "verify",
+      "task": "Run the initial application on port 8080."
+    }
+  ],
+  "stop_criterion": "The project targets net10.0 and starts on port 8080.",
+  "output_format": "Project creation and configuration commands.",
+  "result": {
+    "used": true,
+    "observed_result": "The project file showed net10.0; SDK 10.0.405 was selected; startup logs confirmed port 8080. The final global.json edit was reported but its contents were not supplied.",
+    "changes_made": "app/ProjectApp.csproj, app/global.json, app/.gitignore, app/Program.cs",
+    "related_file": "app/ProjectApp.csproj, app/global.json, app/.gitignore, app/Program.cs"
+  },
+  "source_records": [
+    "R3-P08",
+    "R3-P09",
+    "R3-P10",
+    "R3-P14"
+  ],
+  "original_request_paraphrases": [
+    "Continue with the project setup.",
+    "Do we need to create the project again using .NET 10?",
+    "I think I did not apply the earlier global.json change."
+  ]
+}
+

@@ -1,0 +1,56 @@
+﻿{
+  "prompt_id": "R3-P03",
+  "date": "2026-12-14",
+  "member": "Can Mihael Gur(R3)",
+  "tool": "ChatGPT (GPT-6.2)",
+  "record_type": "Retrospective grouped English summary of actual exchanges; not an original agentic prompt.",
+  "request_summary": "Clone the group repository and isolate R3 changes in an app branch.",
+  "role": "R3 software development assistant",
+  "goal": "Prepare the shared Git workspace",
+  "context": "Shared repository initially contained setup.sh.",
+  "constraints": [
+    "Preserve teammates’ files.",
+    "Do not force-push or modify main."
+  ],
+  "tools": [
+    "Git",
+    "GitHub",
+    "PowerShell"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "plan",
+      "task": "Clone and inspect the repository."
+    },
+    {
+      "step": 2,
+      "type": "act",
+      "task": "Create and publish the app branch."
+    },
+    {
+      "step": 3,
+      "type": "verify",
+      "task": "Check git status."
+    }
+  ],
+  "stop_criterion": "The app branch tracks origin/app and the working tree is clean.",
+  "output_format": "Git commands and collaboration guidance.",
+  "result": {
+    "used": true,
+    "observed_result": "The user confirmed the clone and successful push of the app branch. Application code has not yet been pushed.",
+    "changes_made": "Shared repository; app branch.",
+    "related_file": "Shared repository; app branch."
+  },
+  "source_records": [
+    "R3-P05",
+    "R3-P06",
+    "R3-P07"
+  ],
+  "original_request_paraphrases": [
+    "Do I need to clone the repository, even though it currently only contains setup.sh?",
+    "Could I accidentally overwrite my teammates’ changes or could they overwrite mine?",
+    "Let us create a branch too instead of continuing on main."
+  ]
+}
+

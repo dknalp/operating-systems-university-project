@@ -1,0 +1,56 @@
+﻿{
+  "prompt_id": "R3-P07",
+  "date": "2026-12-14",
+  "member": "Can Mihael Gur(R3)",
+  "tool": "ChatGPT (GPT-6.2)",
+  "record_type": "Retrospective grouped English summary of actual exchanges; not an original agentic prompt.",
+  "request_summary": "Use Npgsql to implement health, listing, parameterized lookup and joined report endpoints.",
+  "role": "R3 software development assistant",
+  "goal": "Implement the database-backed C# API",
+  "context": "PostgreSQL schema agreed; ASP.NET Core project targets .NET 10.",
+  "constraints": [
+    "Read ConnectionStrings__Main from configuration.",
+    "Parameterize the ID query; do not hard-code credentials."
+  ],
+  "tools": [
+    ".NET CLI",
+    "NuGet",
+    "Npgsql",
+    "Visual Studio",
+    "Docker"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "plan",
+      "task": "Add Npgsql and implement the four endpoints."
+    },
+    {
+      "step": 2,
+      "type": "act",
+      "task": "Build the .NET project."
+    },
+    {
+      "step": 3,
+      "type": "verify",
+      "task": "Add .dockerignore and rebuild the image."
+    }
+  ],
+  "stop_criterion": "Both the C# build and Docker image build succeed.",
+  "output_format": "Complete Program.cs and build commands.",
+  "result": {
+    "used": true,
+    "observed_result": "The project file showed Npgsql 11.0.0; dotnet build succeeded; the updated Docker image was reported built successfully. Runtime verification is recorded separately.",
+    "changes_made": "app/Program.cs, app/ProjectApp.csproj, app/.dockerignore",
+    "related_file": "app/Program.cs, app/ProjectApp.csproj, app/.dockerignore"
+  },
+  "source_records": [
+    "R3-P16",
+    "R3-P17",
+    "R3-P18"
+  ],
+  "original_request_paraphrases": [
+    "Here is the project file showing that Npgsql was installed; continue with the application."
+  ]
+}
+
