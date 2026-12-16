@@ -1,0 +1,36 @@
+# compose.yaml: runs the database and the C# application together.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: projectdb
+      POSTGRES_USER: project
+      # Comes from the .env file; compose stops with this message if it is missing.
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is missing, create the .env file}
+    volumes:
+      - pgdata:/var/lib/postgresql/data                       # persistent data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro # runs on first start only
+    healthcheck:
+      # -h 127.0.0.1: the temporary server used while init.sql runs does not
+      # listen on TCP, so "healthy" means that the tables are ready.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "project", "-d", "projectdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    # No "ports" here: only the app container can reach the database.
+
+  app:
+    build: ./app
+    environment:
+      ConnectionStrings__Main: "Host=db;Database=projectdb;Username=project;Password=${DB_PASSWORD}"
+    ports:
+      - "8080:8080" # VM port : container port, open on all interfaces
+    depends_on:
+      db:
+        condition: service_healthy # wait for the healthcheck, not just the start
+    restart: unless-stopped
+
+volumes:
+  pgdata:
