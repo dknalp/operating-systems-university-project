@@ -1,0 +1,51 @@
+﻿{
+  "prompt_id": "R3-P08",
+  "date": "2026-12-14",
+  "member": "Can Mihael Gur(R3)",
+  "tool": "ChatGPT (GPT-6.2)",
+  "record_type": "Retrospective grouped English summary of actual exchanges; not an original agentic prompt.",
+  "request_summary": "Create temporary data to test R3 independently of R4.",
+  "role": "R3 software development assistant",
+  "goal": "Prepare an isolated PostgreSQL test database",
+  "context": "Updated projectapp image; final R4 database unavailable.",
+  "constraints": [
+    "Do not modify R4 files.",
+    "Temporary data is not the final ten-row dataset."
+  ],
+  "tools": [
+    "Docker",
+    "PostgreSQL 17",
+    "psql",
+    "PowerShell"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "plan",
+      "task": "Create a local Docker network and database container."
+    },
+    {
+      "step": 2,
+      "type": "act",
+      "task": "Create the two related tables and insert two rows each."
+    },
+    {
+      "step": 3,
+      "type": "verify",
+      "task": "Check container and SQL command output."
+    }
+  ],
+  "stop_criterion": "The database is running and both table creations and inserts succeed.",
+  "output_format": "Docker and SQL test commands.",
+  "result": {
+    "used": true,
+    "observed_result": "The user supplied a running database container and CREATE TABLE / INSERT 0 2 output for both tables.",
+    "changes_made": "Temporary Docker containers and database; no final init.sql created.",
+    "related_file": "Temporary Docker containers and database; no final init.sql created."
+  },
+  "source_records": [
+    "R3-P19",
+    "R3-P20"
+  ]
+}
+

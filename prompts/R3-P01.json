@@ -1,0 +1,52 @@
+﻿{
+  "prompt_id": "R3-P01",
+  "date": "2026-12-14",
+  "member": "Can Mihael Gur(R3)",
+  "tool": "ChatGPT (GPT-6.2)",
+  "record_type": "Retrospective grouped English summary of actual exchanges; not an original agentic prompt.",
+  "request_summary": "Check installed SDKs and install .NET 10 alongside .NET 11.",
+  "role": "R3 software development assistant",
+  "goal": "Prepare the .NET development environment",
+  "context": "Windows; Git already installed.",
+  "constraints": [
+    "Keep the existing .NET 11 installation.",
+    "Use .NET 10 for the assignment."
+  ],
+  "tools": [
+    ".NET CLI",
+    "winget",
+    "PowerShell"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "plan",
+      "task": "Check the installed SDKs."
+    },
+    {
+      "step": 2,
+      "type": "act",
+      "task": "Install the .NET 10 SDK."
+    },
+    {
+      "step": 3,
+      "type": "verify",
+      "task": "Check the SDK list again."
+    }
+  ],
+  "stop_criterion": "The SDK list includes .NET 10.",
+  "output_format": "Installation commands.",
+  "result": {
+    "used": true,
+    "observed_result": "The reported SDK list included 10.0.405 and 11.0.101.",
+    "changes_made": "No source file changed.",
+    "related_file": "Local development environment; no source file changed."
+  },
+  "source_records": [
+    "R3-P01"
+  ],
+  "original_request_paraphrases": [
+    "Here are the SDK, Docker and Git version command outputs; what is next?"
+  ]
+}
+

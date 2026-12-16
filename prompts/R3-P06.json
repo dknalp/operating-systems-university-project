@@ -1,0 +1,52 @@
+﻿{
+  "prompt_id": "R3-P06",
+  "date": "2026-12-14",
+  "member": "Can Mihael Gur(R3)",
+  "tool": "ChatGPT (GPT-6.2)",
+  "record_type": "Retrospective grouped English summary of actual exchanges; not an original agentic prompt.",
+  "request_summary": "Containerize the initial ASP.NET Core application.",
+  "role": "R3 software development assistant",
+  "goal": "Build and test a multi-stage Docker image",
+  "context": "Minimal .NET 10 API in app/.",
+  "constraints": [
+    "Use official .NET 10 images and port 8080."
+  ],
+  "tools": [
+    "Docker",
+    "PowerShell",
+    ".NET SDK and ASP.NET runtime images"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "plan",
+      "task": "Create a multi-stage Dockerfile."
+    },
+    {
+      "step": 2,
+      "type": "act",
+      "task": "Build the projectapp image."
+    },
+    {
+      "step": 3,
+      "type": "verify",
+      "task": "Run the container and open the root URL."
+    }
+  ],
+  "stop_criterion": "The image builds and returns Hello World.",
+  "output_format": "Dockerfile and test commands.",
+  "result": {
+    "used": true,
+    "observed_result": "The user supplied a successful Docker build and confirmed Hello World in the browser.",
+    "changes_made": "app/Dockerfile",
+    "related_file": "app/Dockerfile"
+  },
+  "source_records": [
+    "R3-P13",
+    "R3-P15"
+  ],
+  "original_request_paraphrases": [
+    "The coordination is done; what do we do next?"
+  ]
+}
+

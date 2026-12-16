@@ -1,0 +1,55 @@
+﻿{
+  "prompt_id": "R3-P02",
+  "date": "2026-12-14",
+  "member": "Can Mihael Gur(R3)",
+  "tool": "ChatGPT (GPT-6.2)",
+  "record_type": "Retrospective grouped English summary of actual exchanges; not an original agentic prompt.",
+  "request_summary": "Install Docker Desktop and resolve its startup issue.",
+  "role": "R3 software development assistant",
+  "goal": "Set up and verify Docker",
+  "context": "Windows; Docker CLI initially unavailable; WSL was missing.",
+  "constraints": [
+    "Use a Linux-container engine."
+  ],
+  "tools": [
+    "winget",
+    "Docker Desktop",
+    "WSL",
+    "PowerShell"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "plan",
+      "task": "Install Docker Desktop."
+    },
+    {
+      "step": 2,
+      "type": "act",
+      "task": "Check WSL and install the missing subsystem."
+    },
+    {
+      "step": 3,
+      "type": "verify",
+      "task": "Run docker run --rm hello-world."
+    }
+  ],
+  "stop_criterion": "The hello-world container runs successfully.",
+  "output_format": "Setup and troubleshooting commands.",
+  "result": {
+    "used": true,
+    "observed_result": "The user reported Docker and Compose versions and two successful hello-world runs after WSL installation.",
+    "changes_made": "No source file changed.",
+    "related_file": "Local Docker environment; no source file changed."
+  },
+  "source_records": [
+    "R3-P02",
+    "R3-P03",
+    "R3-P04"
+  ],
+  "original_request_paraphrases": [
+    "Here is the updated SDK list after installing .NET 10.",
+    "The Docker Desktop interface is not loading."
+  ]
+}
+

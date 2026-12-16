@@ -1,0 +1,50 @@
+﻿{
+  "prompt_id": "R3-P09",
+  "date": "2026-12-14",
+  "member": "Can Mihael Gur(R3)",
+  "tool": "ChatGPT (GPT-6.2)",
+  "record_type": "Retrospective grouped English summary of actual exchanges; not an original agentic prompt.",
+  "request_summary": "Connect the API container to the temporary database and check its endpoints.",
+  "role": "R3 software development assistant",
+  "goal": "Test the database-backed API",
+  "context": "Local test network, two sample games and two developers.",
+  "constraints": [
+    "Use temporary local credentials.",
+    "Keep the test port bound to localhost."
+  ],
+  "tools": [
+    "Docker",
+    "Web browser",
+    "HTTP API"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "plan",
+      "task": "Start the API container with its connection string."
+    },
+    {
+      "step": 2,
+      "type": "act",
+      "task": "Open health, games, games/1 and report."
+    },
+    {
+      "step": 3,
+      "type": "verify",
+      "task": "Check the response for an unknown game ID."
+    }
+  ],
+  "stop_criterion": "The four required routes return expected data and an unknown ID returns HTTP 404.",
+  "output_format": "Container command and test URLs.",
+  "result": {
+    "used": true,
+    "observed_result": "The user reported opening all four URLs and acknowledged the missing-ID browser instruction. Response bodies and HTTP status codes were not supplied. Final R4 and Ubuntu VM tests remain pending.",
+    "changes_made": "app/Program.cs; local API integration tests",
+    "related_file": "app/Program.cs; local API integration tests"
+  },
+  "source_records": [
+    "R3-P21",
+    "R3-P22"
+  ]
+}
+
