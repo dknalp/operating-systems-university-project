@@ -1,0 +1,90 @@
+#cloud-config
+# R1 - Installation automation (cloud-init user-data, NoCloud datasource)
+#
+# This is a TEMPLATE. vm/build-seed.sh replaces the @@...@@ placeholders
+# and packs the result together with meta-data into a seed ISO with the
+# volume label "cidata". Do not put real secrets in this file.
+#
+# First boot: create admin user + hostname -> install base packages ->
+# clone the project repository -> run setup.sh (R2) -> Docker + Compose
+# stack up -> GET /health answers on port 8080.
+
+hostname: @@HOSTNAME@@
+fqdn: @@HOSTNAME@@
+preserve_hostname: false
+manage_etc_hosts: true
+timezone: Europe/Istanbul
+
+# Declared here so the admin user can be put in it before Docker exists;
+# the Docker packages installed by setup.sh reuse the existing group.
+groups:
+  - docker
+
+users:
+  - name: @@VM_USER@@
+    gecos: Group project administrator
+    shell: /bin/bash
+    groups: [sudo, adm, docker]
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: @@LOCK_PASSWD@@
+@@PASSWD_LINE@@
+@@SSH_KEYS_BLOCK@@
+
+ssh_pwauth: false
+disable_root: true
+
+package_update: true
+package_upgrade: false
+packages:
+  - git
+  - curl
+  - ca-certificates
+  - jq
+  - qemu-guest-agent
+
+write_files:
+  - path: /usr/local/sbin/vm-provision
+    owner: root:root
+    permissions: "0755"
+    content: |
+      #!/usr/bin/env bash
+      # Clones (or updates) the project and runs R2's setup.sh.
+      # Runs once from cloud-init on first boot; safe to re-run by hand:
+      #   sudo vm-provision
+      set -euo pipefail
+      exec > >(tee -a /var/log/vm-provision.log) 2>&1
+
+      REPO_URL="@@REPO_URL@@"
+      REPO_REF="@@REPO_REF@@"
+      PROJECT_DIR="@@PROJECT_DIR@@"
+      VM_USER="@@VM_USER@@"
+
+      echo "[R1] $(date -Is) provisioning $(hostname)"
+
+      if [ -d "${PROJECT_DIR}/.git" ]; then
+          echo "[R1] Updating ${PROJECT_DIR} to ${REPO_REF}"
+          git -C "${PROJECT_DIR}" fetch --depth 1 origin "${REPO_REF}"
+          # Untracked files such as .env are kept.
+          git -C "${PROJECT_DIR}" reset --hard FETCH_HEAD
+      else
+          echo "[R1] Cloning ${REPO_URL} (${REPO_REF}) into ${PROJECT_DIR}"
+          git clone --depth 1 --branch "${REPO_REF}" "${REPO_URL}" "${PROJECT_DIR}"
+      fi
+      chown -R "${VM_USER}:" "${PROJECT_DIR}"
+
+      if [ ! -f "${PROJECT_DIR}/setup.sh" ]; then
+          echo "[R1] ERROR: ${PROJECT_DIR}/setup.sh not found" >&2
+          exit 1
+      fi
+
+      echo "[R1] Running setup.sh (R2)"
+      cd "${PROJECT_DIR}"
+      bash ./setup.sh
+
+      touch /var/lib/vm-provision.done
+      echo "[R1] $(date -Is) provisioning finished"
+
+runcmd:
+  - [/usr/local/sbin/vm-provision]
+
+final_message: "[R1] cloud-init finished after $UPTIME s. Logs: /var/log/cloud-init-output.log, /var/log/vm-provision.log"
