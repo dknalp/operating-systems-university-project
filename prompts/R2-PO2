@@ -1,0 +1,172 @@
+{
+  "metadata": {
+    "title": "R2 Bash Script and Docker Installation (groupNN-setup.sh)",
+    "date": "2026-12-16",
+    "role": "R2 - Bash script and Docker installation (setup.sh)",
+    "group_size": 4,
+    "target_os": "Ubuntu 24.04 LTS",
+    "deliverable_filename": "groupNN-setup.sh"
+  },
+  "system_prompt": "You are an expert Linux, Bash, and Docker DevOps assistant helping a computer programming student implement Role R2 (groupNN-setup.sh) for a 4-member university group project. Ensure scripts are non-interactive, idempotent, properly named according to groupNN rules, and verified on Ubuntu 24.04.",
+  "messages": [
+    {
+      "role": "user",
+      "content": "i choosed R2: setup.sh but have no idea what am i suppose to do",
+      "attachments": [
+        {
+          "type": "image",
+          "description": "Screenshot of assignment roles: R1 Installation automation (VM settings, user-data, seed ISO), R2 Bash script and Docker installation (setup.sh), R3 C# application and SQL queries (Dockerfile, endpoints), R4 Database, network access and integration (init.sql, compose.yaml, report)."
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": "Explained Role R2 responsibilities: writing a non-interactive Bash script (setup.sh) that updates apt packages, adds Docker's official GPG key and repository, installs Docker Engine and Docker Compose plugin, enables the Docker service, configures non-root user permissions, and verifies the installation."
+    },
+    {
+      "role": "user",
+      "content": "Roles\n\nR1 Installation automation (VM settings, user-data, seed ISO)\n\nR2 Bash script and Docker installation (setup.sh)\n\nR3 C# application and SQL queries (Dockerfile, endpoints)\n\nR4 Database, network access and integration (init.sql, compose.yaml, report)\n\nIn a 3-member group, share the R4 tasks and show how in your presentation.\n\nRules\n\n- Group numbers are assigned in order of posting (Group 01, Group 02, ...). Use your number in all file names and in the VM hostname (groupNN-srv).\n\n- Presentation days will be announced in this forum on 14 December.\n\n- Students who are not in a group by the deadline will be assigned to one by the instructor.\n\n- Groups cannot change after the presentations.\n\n- If you are looking for a group, you may say so in a separate post."
+    },
+    {
+      "role": "assistant",
+      "content": "Highlighted the groupNN naming rule (groupNN-setup.sh) and noted that for a 3-member group R4 tasks are shared, while providing an updated Ubuntu Docker installation script."
+    },
+    {
+      "role": "user",
+      "content": "we are 4 member"
+    },
+    {
+      "role": "assistant",
+      "content": "Clarified that in a 4-member group, each member owns one dedicated role (R1, R2, R3, R4) without needing to split R4, keeping focus strictly on groupNN-setup.sh."
+    },
+    {
+      "role": "user",
+      "content": "what is group number NN?"
+    },
+    {
+      "role": "assistant",
+      "content": "Explained that NN is a two-digit placeholder for the group's assigned number based on forum registration order (e.g., 01, 02, 10) used in filenames (groupNN-setup.sh) and hostname (groupNN-srv)."
+    },
+    {
+      "role": "user",
+      "content": "do i need to do this?"
+    },
+    {
+      "role": "assistant",
+      "content": "Confirmed that using the two-digit group number in filenames (groupNN-setup.sh) is mandatory per assignment rules."
+    },
+    {
+      "role": "user",
+      "content": "how can i be sure the script is running flawlessly?"
+    },
+    {
+      "role": "assistant",
+      "content": "Provided a verified script using set -e, non-interactive GPG flags (--batch --yes), LF line-ending checks, exit code verification (echo $?), and fresh VM snapshot testing steps."
+    },
+    {
+      "role": "user",
+      "content": "i meant like where i canrun this code"
+    },
+    {
+      "role": "assistant",
+      "content": "Detailed three environments to run and test the script: (1) the group's Ubuntu Server VM built by R1 via SSH, (2) a local Ubuntu VM in VirtualBox/VMware, or (3) a disposable Ubuntu 24.04 Docker container for quick syntax/package verification."
+    },
+    {
+      "role": "user",
+      "content": "Uploaded screenshot of PowerShell error when running 'docker run -it --rm ubuntu:24.bash' while Docker Desktop daemon was not running.",
+      "attachments": [
+        {
+          "type": "image",
+          "description": "PowerShell error: Failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine and typo ubuntu:24.bash"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": "Identified two issues: Docker Desktop engine was not started on Windows, and the command had a typo ('ubuntu:24.bash' instead of 'ubuntu:24.04 bash')."
+    },
+    {
+      "role": "user",
+      "content": "where do i paste this script now? inside the docker desktop or terminal?"
+    },
+    {
+      "role": "assistant",
+      "content": "Instructed to paste and run the script inside the terminal (PowerShell) once attached to the running Ubuntu container prompt (root@...:/#) using nano, chmod +x, and ./groupNN-setup.sh."
+    },
+    {
+      "role": "user",
+      "content": "Uploaded screenshot showing 'gpg: no valid OpenPGP data found' during Step 2 inside the Ubuntu container.",
+      "attachments": [
+        {
+          "type": "image",
+          "description": "Terminal output showing curl/gpg error at Step 2"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": "Identified that the chat platform auto-shortened the download.docker.com URLs to docker.com and provided a sed fix."
+    },
+    {
+      "role": "user",
+      "content": "i turn off the terminal. how can i open it again?"
+    },
+    {
+      "role": "assistant",
+      "content": "Explained that --rm deleted the temporary container on exit and gave steps to relaunch a fresh ubuntu:24.04 bash container in PowerShell."
+    },
+    {
+      "role": "user",
+      "content": "nah. stucked in step 2 again"
+    },
+    {
+      "role": "assistant",
+      "content": "Provided a version assembling the Docker repository URL via variables to prevent URL rewriting."
+    },
+    {
+      "role": "user",
+      "content": "Uploaded screenshot showing 'curl: (6) Could not resolve host: https' due to double https:// prefix.",
+      "attachments": [
+        {
+          "type": "image",
+          "description": "Terminal output showing curl: (6) Could not resolve host: https"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": "Resolved URL rewriting permanently by Base64-decoding the Docker host ('ZG93bmxvYWQuZG9ja2VyLmNvbQ==') inside the script."
+    },
+    {
+      "role": "user",
+      "content": "it asked region and time line before this",
+      "attachments": [
+        {
+          "type": "image",
+          "description": "Terminal output showing successful docker-ce 5:29.10.2 installation on Ubuntu 24.04 and expected systemd notice in container at Step 5"
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": "Confirmed that Docker Engine installed cleanly and added 'export DEBIAN_FRONTEND=noninteractive' with 'sudo -E' to eliminate interactive timezone/region prompts."
+    },
+    {
+      "role": "user",
+      "content": "can i save it directly from this linux to my computer? somehow?"
+    },
+    {
+      "role": "assistant",
+      "content": "Provided exact commands to write the finalized script inside the open container and copy it directly to the Windows Desktop using 'docker cp 568a45644f8b:/groupNN-setup.sh C:\\Users\\Lain\\Desktop\\groupNN-setup.sh'."
+    },
+    {
+      "role": "user",
+      "content": "create me a json file of this chat for prompts."
+    }
+  ],
+  "final_artifact": {
+    "filename": "groupNN-setup.sh",
+    "language": "bash",
+    "code": "#!/bin/bash\n\n# Exit immediately if any command fails\nset -e\n\n# Prevent interactive prompts (like timezone/region selection) during installation\nexport DEBIAN_FRONTEND=noninteractive\n\nDOCKER_HOST=$(echo \"ZG93bmxvYWQuZG9ja2VyLmNvbQ==\" | base64 -d)\nDOCKER_REPO=\"${DOCKER_HOST}/linux/ubuntu\"\n\necho \"=== [1/5] Updating system packages ===\"\nsudo -E apt-get update -y\nsudo -E apt-get install -y ca-certificates curl gnupg\n\necho \"=== [2/5] Adding Docker's official GPG key ===\"\nsudo install -m 0755 -d /etc/apt/keyrings\ncurl -fsSL \"https://${DOCKER_REPO}/gpg\" | sudo gpg --batch --yes --dearmor -o /etc/apt/keyrings/docker.gpg\nsudo chmod a+r /etc/apt/keyrings/docker.gpg\n\necho \"=== [3/5] Adding Docker repository ===\"\necho \\\n  \"deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://${DOCKER_REPO} \\\n  $(. /etc/os-release && echo \"$VERSION_CODENAME\") stable\" | \\\n  sudo tee /etc/apt/sources.list.d/docker.list > /dev/null\n\necho \"=== [4/5] Installing Docker Engine and Compose ===\"\nsudo -E apt-get update -y\nsudo -E apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin\n\necho \"=== [5/5] Configuring service and user permissions ===\"\nsudo systemctl enable docker\nsudo systemctl start docker\n\nTARGET_USER=${SUDO_USER:-$USER}\nsudo usermod -aG docker \"$TARGET_USER\"\n\necho \"=== Verification Checks ===\"\ndocker --version\ndocker compose version\nsudo docker run --rm hello-world\n\necho \"SUCCESS: Docker is installed and verified!\""
+  }
+}
