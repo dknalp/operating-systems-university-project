@@ -1,40 +1,188 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export DEBIAN_FRONTEND=noninteractive
+REPO_URL="https://github.com/dknalp/operating-systems-university-project.git"
+PROJECT_DIR="/opt/project"
+APP_DIR="$PROJECT_DIR/app"
+DB_DIR="$PROJECT_DIR/db"
+COMPOSE_FILE="$PROJECT_DIR/compose.yaml"
+ENV_FILE="$PROJECT_DIR/.env"
+LOG_FILE="/var/log/project-setup.log"
 
-echo "[R2] Updating package lists and installing prerequisites..."
-sudo DEBIAN_FRONTEND=noninteractive apt-get update -y
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates curl gnupg lsb-release
+mkdir -p "$(dirname "$LOG_FILE")"
+exec > >(tee -a "$LOG_FILE") 2>&1
 
-echo "[R2] Adding official Docker GPG key and repository..."
-sudo install -m 0755 -d /etc/apt/keyrings
-if [ ! -f /etc/apt/keyrings/docker.asc ]; then
-    sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-    sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo "=== [$(date -u +"%Y-%m-%dT%H:%M:%SZ")] Starting project setup ==="
+
+TARGET_USER="${SUDO_USER:-$USER}"
+
+# --- R1: Repository provisioning (idempotent) ---
+echo "[R1] Ensuring git is installed..."
+if ! command -v git >/dev/null 2>&1; then
+  apt-get update -y
+  apt-get install -y --no-install-recommends git ca-certificates curl
 fi
 
-ARCH=$(dpkg --print-architecture)
-CODENAME=$(. /etc/os-release && echo "${VERSION_CODENAME}")
+echo "[R1] Syncing repository at $PROJECT_DIR..."
+if [ ! -d "$PROJECT_DIR/.git" ]; then
+  git clone "$REPO_URL" "$PROJECT_DIR"
+else
+  # Remove untracked fallback files before pulling so future R4 commits never collide
+  for rel_path in compose.yaml db/init.sql; do
+    if [ -e "$PROJECT_DIR/$rel_path" ] && ! git -C "$PROJECT_DIR" ls-files --error-unmatch "$rel_path" >/dev/null 2>&1; then
+      rm -f "$PROJECT_DIR/$rel_path"
+    fi
+  done
 
-echo "deb [arch=${ARCH} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${CODENAME} stable" | \
-    sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-
-echo "[R2] Installing Docker Engine and Docker Compose..."
-sudo DEBIAN_FRONTEND=noninteractive apt-get update -y
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-
-if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
-    echo "[R2] Enabling and starting Docker service..."
-    sudo systemctl enable --now docker
+  git -C "$PROJECT_DIR" fetch --all --prune
+  git -C "$PROJECT_DIR" pull --ff-only origin main || git -C "$PROJECT_DIR" pull --ff-only
 fi
 
-TARGET_USER="${SUDO_USER:-$(whoami)}"
-if [ "$TARGET_USER" != "root" ] && ! id -nG "$TARGET_USER" | grep -qw docker; then
-    echo "[R2] Adding user '${TARGET_USER}' to the docker group..."
-    sudo usermod -aG docker "$TARGET_USER"
+# --- R2: Docker & Compose setup + .env creation (idempotent) ---
+echo "[R2] Checking Docker and Compose installation..."
+if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
+  apt-get update -y
+  apt-get install -y --no-install-recommends docker.io docker-compose-plugin
 fi
 
-echo "[R2] Docker installation completed successfully:"
-docker --version
-docker compose version
+echo "[R2] Enabling and starting docker service..."
+systemctl enable --now docker
+
+if id "$TARGET_USER" >/dev/null 2>&1; then
+  usermod -aG docker "$TARGET_USER" || true
+fi
+
+echo "[R2] Ensuring .env exists with DB_PASSWORD..."
+if [ ! -f "$ENV_FILE" ]; then
+  if [ -f "$PROJECT_DIR/.env.example" ]; then
+    cp "$PROJECT_DIR/.env.example" "$ENV_FILE"
+    sed -i 's/^DB_PASSWORD=.*/DB_PASSWORD=ProjectDbPass123/' "$ENV_FILE"
+  else
+    cat <<'EOF' > "$ENV_FILE"
+DB_PASSWORD=ProjectDbPass123
+EOF
+  fi
+  chmod 600 "$ENV_FILE"
+fi
+
+# --- R3 / R4: Use R4's compose.yaml & db/init.sql if present, else fallback ---
+mkdir -p "$DB_DIR"
+
+if [ -f "$DB_DIR/init.sql" ]; then
+  echo "[R4] Found db/init.sql in repo; using it."
+else
+  echo "[Fallback] db/init.sql not found; creating local fallback."
+  cat <<'EOF' > "$DB_DIR/init.sql"
+CREATE TABLE IF NOT EXISTS developers (
+    id INTEGER PRIMARY KEY,
+    name VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS games (
+    id INTEGER PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    developer_id INTEGER NOT NULL REFERENCES developers(id)
+);
+
+INSERT INTO developers (id, name) VALUES
+    (1, 'Aetherworks'),
+    (2, 'Ironclad Foundry'),
+    (3, 'Starlight Interactive'),
+    (4, 'Cinder & Pine'),
+    (5, 'Cobalt Horizon'),
+    (6, 'Kestrel Forge'),
+    (7, 'Velvet Pixel'),
+    (8, 'Northwind Digital'),
+    (9, 'Obsidian Loom'),
+    (10, 'Sunburst Mechanics')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO games (id, name, price, developer_id) VALUES
+    (1, 'Skyward Drift', 19.99, 1),
+    (2, 'Bastion Protocol', 29.99, 2),
+    (3, 'Astral Courier', 14.99, 3),
+    (4, 'Timberline Echo', 24.99, 4),
+    (5, 'Cobalt Vanguard', 39.99, 5),
+    (6, 'Kestrel Gambit', 12.99, 6),
+    (7, 'Neon Nocturne', 17.99, 7),
+    (8, 'Frostbound Harbor', 34.99, 8),
+    (9, 'Loom of Tides', 22.99, 9),
+    (10, 'Solstice Relay', 9.99, 10)
+ON CONFLICT (id) DO NOTHING;
+EOF
+fi
+
+if [ -f "$COMPOSE_FILE" ]; then
+  echo "[R4] Found compose.yaml in repo; using it."
+else
+  echo "[Fallback] compose.yaml not found; creating local fallback matching R4 spec."
+  cat <<'EOF' > "$COMPOSE_FILE"
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: projectdb
+      POSTGRES_USER: project
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is missing, create the .env file}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "project", "-d", "projectdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  app:
+    build: ./app
+    environment:
+      ConnectionStrings__Main: "Host=db;Database=projectdb;Username=project;Password=${DB_PASSWORD}"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+EOF
+fi
+
+if [ -d "$APP_DIR" ] && [ -f "$APP_DIR/Dockerfile" ]; then
+  echo "[R3] Building and starting services with $COMPOSE_FILE..."
+  docker compose -f "$COMPOSE_FILE" up -d --build
+
+  echo "[R3] Waiting for http://localhost:8080/health to return HTTP 200..."
+  READY=0
+  for _ in $(seq 1 30); do
+    STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/health || true)
+    if [ "$STATUS" = "200" ]; then
+      READY=1
+      break
+    fi
+    sleep 2
+  done
+
+  if [ "$READY" -ne 1 ]; then
+    echo "[R3] ERROR: /health did not return 200. Container status and logs:"
+    docker compose -f "$COMPOSE_FILE" ps
+    docker compose -f "$COMPOSE_FILE" logs --tail=50
+    exit 1
+  fi
+
+  echo "[R3] /health is 200. Checking /api/games and /api/report..."
+  curl -sf http://localhost:8080/api/games >/dev/null
+  curl -sf http://localhost:8080/api/report >/dev/null
+else
+  echo "[R3] WARNING: $APP_DIR/Dockerfile not found; skipping compose up."
+fi
+
+if id "$TARGET_USER" >/dev/null 2>&1; then
+  chown -R "$TARGET_USER:$TARGET_USER" "$PROJECT_DIR" || true
+fi
+
+echo "=== [$(date -u +"%Y-%m-%dT%H:%M:%SZ")] Setup completed cleanly ==="
