@@ -1,0 +1,49 @@
+{
+  "prompt_id": "R4-P02",
+  "date": "2026-12-16",
+  "member": "Hamza Shahbandar (R4)",
+  "tool": "Claude Code (Claude Opus 5.5)",
+  "note": "The request was made as informal chat messages. This record was written by the AI tool afterwards and restates the request in agentic form.",
+  "role": "Technical writer and tutor",
+  "goal": "Draft the R4 report text, explain the work for teacher questions, and outline the presentation",
+  "context": {
+    "existing_files": [
+      "db/init.sql",
+      "compose.yaml",
+      "scripts/test.sh"
+    ],
+    "presentation": "8-10 minutes, all four members speak"
+  },
+  "constraints": [
+    "plain language",
+    "not complicated",
+    "leave TODO marks where evidence from our VM is needed"
+  ],
+  "tools": [
+    "bash"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "plan",
+      "task": "List the evidence and presentation topics required by the guidelines"
+    },
+    {
+      "step": 2,
+      "type": "act",
+      "task": "Write the report draft, questions and answers, and presentation outline"
+    },
+    {
+      "step": 3,
+      "type": "verify",
+      "task": "Compare the text with the project files and the guidelines"
+    }
+  ],
+  "stop_criterion": "Every R4 requirement and every required presentation topic is covered",
+  "output_format": "Markdown",
+  "result": {
+    "used": true,
+    "changes_made": "[TODO: what we changed, or none]",
+    "related_file": "docs/R4_report.md"
+  }
+}

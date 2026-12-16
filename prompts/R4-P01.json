@@ -1,0 +1,56 @@
+{
+  "prompt_id": "R4-P01",
+  "date": "2026-12-16",
+  "member": "Hamza Shahbandar (R4)",
+  "tool": "Claude Code (Claude Opus 5.5)",
+  "note": "The request was made as informal chat messages. This record was written by the AI tool afterwards and restates the request in agentic form.",
+  "role": "Database and Docker Compose developer",
+  "goal": "Write the R4 files: db/init.sql, compose.yaml and a network access test",
+  "context": {
+    "os": "Ubuntu Server in VirtualBox, bridged network",
+    "topic": "Fictional digital game store similar to Steam",
+    "group_decisions": "PostgreSQL, database projectdb, user project, service db, .NET 10, port 8080, tables developers and games"
+  },
+  "constraints": [
+    "follow the MCMP117 guidelines and the group decisions",
+    "at least 10 rows in each table",
+    "password read from DB_PASSWORD in .env",
+    "keep the files simple"
+  ],
+  "tools": [
+    "browser",
+    "bash",
+    "PostgreSQL 18",
+    "python"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "plan",
+      "task": "Read the guidelines and the task sheet"
+    },
+    {
+      "step": 2,
+      "type": "act",
+      "task": "Write init.sql, compose.yaml, .env.example, .gitignore, .gitattributes and scripts/test.sh"
+    },
+    {
+      "step": 3,
+      "type": "verify",
+      "task": "Load init.sql into a temporary PostgreSQL and run the three planned queries"
+    },
+    {
+      "step": 4,
+      "type": "fix",
+      "task": "If verification fails, explain why and fix"
+    }
+  ],
+  "stop_criterion": "init.sql loads without error and the three queries return correct rows",
+  "output_format": "SQL, YAML and Bash files with short comments",
+  "result": {
+    "used": true,
+    "tested_on_own_vm": "[TODO: not yet]",
+    "changes_made": "[TODO: what we changed, or none]",
+    "related_file": "db/init.sql, compose.yaml, scripts/test.sh, .env.example, .gitignore, .gitattributes"
+  }
+}

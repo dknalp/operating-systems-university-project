@@ -1,0 +1,58 @@
+{
+  "prompt_id": "R4-P03",
+  "date": "2026-12-16",
+  "member": "Hamza Shahbandar (R4)",
+  "tool": "Claude Code (Claude Opus 5.5)",
+  "note": "The request was made as informal chat messages. This record was written by the AI tool afterwards and restates the request in agentic form.",
+  "role": "Integration assistant",
+  "goal": "Compare the R4 files with the group repository, align them with the R3 guide and upload them",
+  "context": {
+    "repository": "dknalp/operating-systems-university-project",
+    "existing_files": [
+      "app/Program.cs",
+      "app/README.md",
+      "setup.sh",
+      "vm/"
+    ]
+  },
+  "constraints": [
+    "do not change other members' files",
+    "work in a separate database branch",
+    "never upload a real password"
+  ],
+  "tools": [
+    "browser",
+    "git",
+    "PostgreSQL 18"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "plan",
+      "task": "Read every branch and list what R3 expects from R4"
+    },
+    {
+      "step": 2,
+      "type": "act",
+      "task": "Change games.name to VARCHAR(100) and games.price to DECIMAL(10,2)"
+    },
+    {
+      "step": 3,
+      "type": "verify",
+      "task": "Load init.sql into a temporary PostgreSQL and run the SQL queries from app/Program.cs"
+    },
+    {
+      "step": 4,
+      "type": "act",
+      "task": "Upload the files to the database branch and open a pull request"
+    }
+  ],
+  "stop_criterion": "The R3 queries return correct rows and the pull request is open",
+  "output_format": "Updated files and a pull request",
+  "result": {
+    "used": true,
+    "tested_on_own_vm": "[TODO: not yet]",
+    "changes_made": "[TODO: what we changed, or none]",
+    "related_file": "db/init.sql"
+  }
+}
