@@ -1,0 +1,89 @@
+{
+  "prompt_id": "R1-P01",
+  "date": "2026-12-21",
+  "member": "Doğukan Alp Turgut (R1)",
+  "tool": "Claude Code (Claude Opus 5.5)",
+  "note": "The messages are copied word for word from Claude Code's prompt history (~/.claude/history.jsonl) for this session. The other fields were written by the AI tool afterwards and restate the request in agentic form.",
+  "role": "Installation automation (VM) developer",
+  "goal": "Change the R1 VM setup to an Ubuntu Server ISO install with a 25 GB disk and a bridged network, and test it",
+  "context": {
+    "os": "Ubuntu Server 24.04 LTS in VirtualBox",
+    "before": "Ubuntu cloud image, 20 GB disk, VirtualBox NAT",
+    "teacher_requirements": "Install from the Ubuntu Server ISO, 25 GB disk, network reachable from other computers (NAT gets only part of the points)"
+  },
+  "messages": [
+    {
+      "n": 1,
+      "time": "2026-12-21T17:54:44+03:00",
+      "role": "user",
+      "content": "in VM setup stage, my files (Author : dknalp) use a cloud image and a 20 GB disk. The teacher asks for an install from the Ubuntu Server ISO and 25 GB. His VirtualBox setup also uses NAT, which only gets part of the network points.\n\n\nhow can we fix it"
+    },
+    {
+      "n": 2,
+      "time": "2026-12-21T17:56:03+03:00",
+      "role": "user",
+      "content": "dont forget to pull last version btw"
+    },
+    {
+      "n": 3,
+      "time": "2026-12-21T18:07:49+03:00",
+      "role": "user",
+      "content": "Okay, now I want you to create a prompts folder in this project, and I'll load my prompt history in this session to there as a JSON file, because as I remember Claude Code stores the prompt history as a JSON file. then push the local commits to remote repository, and also don't forget to commit the last state."
+    },
+    {
+      "n": 4,
+      "time": "2026-12-21T18:14:11+03:00",
+      "role": "user",
+      "content": "/home/dogukan/Downloads/Elmica logos/MCMP117_GroupNN_Presentation_Updated.pdf\nanalyse this project from scratch again and rewrite this pdf file, update it. and it looks so ai slop make it modern minimalistic black and white tones slide.\n\nit must be 6 pages\n\nReport query: slide 6 shows game counts and average prices, but Can's code only lists games with their developer names. The slide or the code should change."
+    }
+  ],
+  "constraints": [
+    "pull the latest main first and keep working with R2's setup.sh and R4's compose.yaml",
+    "use the official Ubuntu Server ISO, checked with SHA-256",
+    "no manual steps during the installation",
+    "keep NAT only as a fallback"
+  ],
+  "tools": [
+    "bash",
+    "xorriso",
+    "qemu/KVM",
+    "VirtualBox (VBoxManage)",
+    "cloud-init / Ubuntu autoinstall",
+    "git"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "type": "plan",
+      "task": "Pull main and read the VM files, setup.sh, compose.yaml and the R4 report"
+    },
+    {
+      "step": 2,
+      "type": "act",
+      "task": "Rewrite user-data as an autoinstall config, add build-iso.sh, change create-vm.sh to VirtualBox with a 25 GB disk and a bridged adapter"
+    },
+    {
+      "step": 3,
+      "type": "verify",
+      "task": "Install a test VM from the remastered ISO with qemu/KVM and check /health"
+    },
+    {
+      "step": 4,
+      "type": "fix",
+      "task": "Provisioning failed with git 'dubious ownership'; mark /opt/project as a safe directory and test again"
+    },
+    {
+      "step": 5,
+      "type": "act",
+      "task": "Rebuild the presentation as 6 black-and-white slides; show the real /api/report query (JOIN, one row per game) instead of counts and averages"
+    }
+  ],
+  "stop_criterion": "The VM installs from the ISO without input and GET /health returns 200",
+  "output_format": "Bash scripts, cloud-init/autoinstall YAML and a README",
+  "result": {
+    "used": true,
+    "tested_on_own_vm": "qemu/KVM on the developer's Linux host; the VirtualBox provider was not run (VirtualBox not installed there)",
+    "changes_made": "Added the git safe.directory fix after the first test failed",
+    "related_file": "vm/vm.conf, vm/cloud-init/user-data, vm/build-seed.sh, vm/build-iso.sh, vm/create-vm.sh, vm/README.md"
+  }
+}

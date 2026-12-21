@@ -1,90 +1,168 @@
 #cloud-config
-# R1 - Installation automation (cloud-init user-data, NoCloud datasource)
+# R1 - Installation automation (Ubuntu Server ISO + autoinstall)
 #
-# This is a TEMPLATE. vm/build-seed.sh replaces the @@...@@ placeholders
-# and packs the result together with meta-data into a seed ISO with the
-# volume label "cidata". Do not put real secrets in this file.
+# This is a TEMPLATE. vm/build-seed.sh replaces the @@...@@ placeholders.
+# vm/build-iso.sh copies the result into the Ubuntu Server ISO (/nocloud)
+# and adds "autoinstall" to the boot menu, so the installer runs without
+# questions. Do not put real secrets in this file.
 #
-# First boot: create admin user + hostname -> install base packages ->
-# clone the project repository -> run setup.sh (R2) -> Docker + Compose
-# stack up -> GET /health answers on port 8080.
+# Two stages:
+#   1. "autoinstall:" - the Ubuntu Server installer (Subiquity) installs the
+#      OS from the ISO onto the 25 GB disk, then reboots.
+#   2. "autoinstall: user-data:" - cloud-init on the first boot of the
+#      installed system: admin user + hostname -> clone the project ->
+#      setup.sh (R2) -> Docker Compose stack -> GET /health on port 8080.
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard:
+    layout: @@KEYBOARD@@
+  timezone: Europe/Istanbul
 
-hostname: @@HOSTNAME@@
-fqdn: @@HOSTNAME@@
-preserve_hostname: false
-manage_etc_hosts: true
-timezone: Europe/Istanbul
+  # Whole disk, LVM, the root volume uses all of it (Ubuntu's default
+  # layout would leave half of the volume group empty).
+  storage:
+    layout:
+      name: lvm
+      sizing-policy: all
 
-# Declared here so the admin user can be put in it before Docker exists;
-# the Docker packages installed by setup.sh reuse the existing group.
-groups:
-  - docker
+  ssh:
+    install-server: true
+    allow-pw: false
 
-users:
-  - name: @@VM_USER@@
-    gecos: Group project administrator
-    shell: /bin/bash
-    groups: [sudo, adm, docker]
-    sudo: "ALL=(ALL) NOPASSWD:ALL"
-    lock_passwd: @@LOCK_PASSWD@@
+  # Installed from the Ubuntu archive during the installation. With Docker
+  # already present, setup.sh skips its own Docker installation step.
+  packages:
+    - git
+    - curl
+    - ca-certificates
+    - jq
+    - docker.io
+    - docker-compose-v2
+
+  # The installer reboots into the new system. The VM boots from the disk
+  # first, so the ISO that is still attached is not started again.
+  shutdown: reboot
+
+  # cloud-init configuration of the installed system (first boot).
+  user-data:
+    hostname: @@HOSTNAME@@
+    fqdn: @@HOSTNAME@@
+    preserve_hostname: false
+    manage_etc_hosts: true
+    timezone: Europe/Istanbul
+
+    groups:
+      - docker
+
+    users:
+      - name: @@VM_USER@@
+        gecos: Group project administrator
+        shell: /bin/bash
+        groups: [sudo, adm, docker]
+        sudo: "ALL=(ALL) NOPASSWD:ALL"
+        lock_passwd: @@LOCK_PASSWD@@
 @@PASSWD_LINE@@
 @@SSH_KEYS_BLOCK@@
 
-ssh_pwauth: false
-disable_root: true
+    ssh_pwauth: false
+    disable_root: true
 
-package_update: true
-package_upgrade: false
-packages:
-  - git
-  - curl
-  - ca-certificates
-  - jq
-  - qemu-guest-agent
+    write_files:
+      # The login screen shows the VM's IP address (needed for the network test).
+      - path: /etc/issue
+        append: true
+        content: |
+          @@HOSTNAME@@ - IP address: \4
 
-write_files:
-  - path: /usr/local/sbin/vm-provision
-    owner: root:root
-    permissions: "0755"
-    content: |
-      #!/usr/bin/env bash
-      # Clones (or updates) the project and runs R2's setup.sh.
-      # Runs once from cloud-init on first boot; safe to re-run by hand:
-      #   sudo vm-provision
-      set -euo pipefail
-      exec > >(tee -a /var/log/vm-provision.log) 2>&1
+      - path: /usr/local/sbin/vm-report-ip
+        owner: root:root
+        permissions: "0755"
+        content: |
+          #!/bin/sh
+          # Prints the VM's IPv4 address to the journal and to the serial
+          # port; create-vm.sh reads it from the serial log.
+          ip=""
+          for _ in $(seq 1 60); do
+              ip="$(ip -4 -o route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')"
+              [ -n "$ip" ] && break
+              sleep 2
+          done
+          msg="[R1] VM_IP=${ip:-unknown}"
+          echo "$msg"
+          { echo "$msg" > /dev/ttyS0; } 2>/dev/null || true
 
-      REPO_URL="@@REPO_URL@@"
-      REPO_REF="@@REPO_REF@@"
-      PROJECT_DIR="@@PROJECT_DIR@@"
-      VM_USER="@@VM_USER@@"
+      - path: /etc/systemd/system/vm-report-ip.service
+        owner: root:root
+        permissions: "0644"
+        content: |
+          [Unit]
+          Description=R1 - report the VM IP address on the serial port
+          Wants=network-online.target
+          After=network-online.target
 
-      echo "[R1] $(date -Is) provisioning $(hostname)"
+          [Service]
+          Type=oneshot
+          ExecStart=/usr/local/sbin/vm-report-ip
 
-      if [ -d "${PROJECT_DIR}/.git" ]; then
-          echo "[R1] Updating ${PROJECT_DIR} to ${REPO_REF}"
-          git -C "${PROJECT_DIR}" fetch --depth 1 origin "${REPO_REF}"
-          # Untracked files such as .env are kept.
-          git -C "${PROJECT_DIR}" reset --hard FETCH_HEAD
-      else
-          echo "[R1] Cloning ${REPO_URL} (${REPO_REF}) into ${PROJECT_DIR}"
-          git clone --depth 1 --branch "${REPO_REF}" "${REPO_URL}" "${PROJECT_DIR}"
-      fi
-      chown -R "${VM_USER}:" "${PROJECT_DIR}"
+          [Install]
+          WantedBy=multi-user.target
 
-      if [ ! -f "${PROJECT_DIR}/setup.sh" ]; then
-          echo "[R1] ERROR: ${PROJECT_DIR}/setup.sh not found" >&2
-          exit 1
-      fi
+      - path: /usr/local/sbin/vm-provision
+        owner: root:root
+        permissions: "0755"
+        content: |
+          #!/usr/bin/env bash
+          # Clones (or updates) the project and runs R2's setup.sh.
+          # Runs once from cloud-init on first boot; safe to re-run by hand:
+          #   sudo vm-provision
+          set -euo pipefail
+          exec > >(tee -a /var/log/vm-provision.log) 2>&1
 
-      echo "[R1] Running setup.sh (R2)"
-      cd "${PROJECT_DIR}"
-      bash ./setup.sh
+          REPO_URL="@@REPO_URL@@"
+          REPO_REF="@@REPO_REF@@"
+          PROJECT_DIR="@@PROJECT_DIR@@"
+          VM_USER="@@VM_USER@@"
 
-      touch /var/lib/vm-provision.done
-      echo "[R1] $(date -Is) provisioning finished"
+          serial() { { echo "$*" > /dev/ttyS0; } 2>/dev/null || true; }
+          trap 'serial "[R1] PROVISION_FAILED"' ERR
 
-runcmd:
-  - [/usr/local/sbin/vm-provision]
+          echo "[R1] $(date -Is) provisioning $(hostname)"
 
-final_message: "[R1] cloud-init finished after $UPTIME s. Logs: /var/log/cloud-init-output.log, /var/log/vm-provision.log"
+          # The checkout belongs to the admin user, but this script and
+          # setup.sh run git as root: allow that ("dubious ownership").
+          git config --system --get-all safe.directory | grep -qx "${PROJECT_DIR}" \
+              || git config --system --add safe.directory "${PROJECT_DIR}"
+
+          if [ -d "${PROJECT_DIR}/.git" ]; then
+              echo "[R1] Updating ${PROJECT_DIR} to ${REPO_REF}"
+              git -C "${PROJECT_DIR}" fetch --depth 1 origin "${REPO_REF}"
+              # Untracked files such as .env are kept.
+              git -C "${PROJECT_DIR}" reset --hard FETCH_HEAD
+          else
+              echo "[R1] Cloning ${REPO_URL} (${REPO_REF}) into ${PROJECT_DIR}"
+              git clone --depth 1 --branch "${REPO_REF}" "${REPO_URL}" "${PROJECT_DIR}"
+          fi
+          chown -R "${VM_USER}:" "${PROJECT_DIR}"
+
+          if [ ! -f "${PROJECT_DIR}/setup.sh" ]; then
+              echo "[R1] ERROR: ${PROJECT_DIR}/setup.sh not found" >&2
+              exit 1
+          fi
+
+          echo "[R1] Running setup.sh (R2)"
+          cd "${PROJECT_DIR}"
+          # setup.sh takes the target user from SUDO_USER (or USER, which
+          # cloud-init does not set): give it the admin user.
+          SUDO_USER="${VM_USER}" USER=root bash ./setup.sh
+
+          touch /var/lib/vm-provision.done
+          serial "[R1] PROVISION_DONE"
+          echo "[R1] $(date -Is) provisioning finished"
+
+    runcmd:
+      - [systemctl, daemon-reload]
+      - [systemctl, enable, --now, vm-report-ip.service]
+      - [/usr/local/sbin/vm-provision]
+
+    final_message: "[R1] cloud-init finished after $UPTIME s. Logs: /var/log/cloud-init-output.log, /var/log/vm-provision.log"

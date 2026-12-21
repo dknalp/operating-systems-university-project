@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# R1 - Build the cloud-init seed ISO (volume label "cidata").
+# R1 - Render the autoinstall config and build a seed ISO (label "cidata").
 #
-# Renders vm/cloud-init/{user-data,meta-data} into vm/build/ and packs them
-# into vm/build/seed.iso, which is attached to the VM as a CD-ROM.
+# Renders vm/cloud-init/{user-data,meta-data} into vm/build/. build-iso.sh
+# puts these files into the Ubuntu Server ISO. vm/build/seed.iso is only
+# for Plan B: attach it next to the unmodified Ubuntu ISO; the installer
+# then asks "Continue with autoinstall? (yes|no)" once.
 #
 # Login options (at least one is required):
 #   SSH_PUBKEY_FILE=~/.ssh/id_ed25519.pub   default: first ~/.ssh/id_*.pub found
@@ -27,15 +29,15 @@ if [ -z "${SSH_PUBKEY_FILE:-}" ]; then
     done
 fi
 
-ssh_keys_block="    ssh_authorized_keys: []"
+ssh_keys_block="        ssh_authorized_keys: []"
 if [ -n "${SSH_PUBKEY_FILE:-}" ]; then
     [ -f "${SSH_PUBKEY_FILE}" ] || die "SSH key file not found: ${SSH_PUBKEY_FILE}"
-    ssh_keys_block="    ssh_authorized_keys:"
+    ssh_keys_block="        ssh_authorized_keys:"
     key_count=0
     while IFS= read -r key || [ -n "$key" ]; do
         case "$key" in ''|'#'*) continue ;; esac
         [[ "$key" == *'"'* ]] && die "unexpected quote character in ${SSH_PUBKEY_FILE}"
-        ssh_keys_block+=$'\n'"      - \"${key}\""
+        ssh_keys_block+=$'\n'"          - \"${key}\""
         key_count=$((key_count + 1))
     done < "${SSH_PUBKEY_FILE}"
     [ "$key_count" -gt 0 ] || die "no key found in ${SSH_PUBKEY_FILE}"
@@ -48,7 +50,7 @@ if [ -n "${VM_PASSWORD:-}" ]; then
     command -v openssl >/dev/null || die "openssl is needed to hash VM_PASSWORD"
     hash="$(printf '%s' "${VM_PASSWORD}" | openssl passwd -6 -stdin)"
     lock_passwd="false"
-    passwd_line="    passwd: \"${hash}\""
+    passwd_line="        passwd: \"${hash}\""
     log "console password: set (stored hashed)"
 fi
 
@@ -65,6 +67,7 @@ render() {
     text="$(<"$1")"
     text="${text//@@HOSTNAME@@/${VM_HOSTNAME}}"
     text="${text//@@VM_USER@@/${VM_USER}}"
+    text="${text//@@KEYBOARD@@/${VM_KEYBOARD}}"
     text="${text//@@INSTANCE_ID@@/${INSTANCE_ID}}"
     text="${text//@@REPO_URL@@/${REPO_URL}}"
     text="${text//@@REPO_REF@@/${REPO_REF}}"
