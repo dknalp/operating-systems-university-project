@@ -41,8 +41,21 @@ fi
 # --- R2: Docker & Compose setup + .env creation (idempotent) ---
 echo "[R2] Checking Docker and Compose installation..."
 if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
+  echo "[R2] Docker or Compose missing; installing via Docker's official apt repository..."
   apt-get update -y
-  apt-get install -y --no-install-recommends docker.io docker-compose-plugin
+  apt-get install -y --no-install-recommends ca-certificates curl gnupg
+
+  install -m 0755 -d /etc/apt/keyrings
+  . /etc/os-release
+  curl -fsSL "https://download.docker.com/linux/${ID}/gpg" -o /etc/apt/keyrings/docker.asc
+  chmod a+r /etc/apt/keyrings/docker.asc
+
+  cat <<EOF > /etc/apt/sources.list.d/docker.list
+deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/${ID} ${VERSION_CODENAME} stable
+EOF
+
+  apt-get update -y
+  apt-get install -y --no-install-recommends docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 fi
 
 echo "[R2] Enabling and starting docker service..."
@@ -186,3 +199,4 @@ if id "$TARGET_USER" >/dev/null 2>&1; then
 fi
 
 echo "=== [$(date -u +"%Y-%m-%dT%H:%M:%SZ")] Setup completed cleanly ==="
+```[cite: 1]
