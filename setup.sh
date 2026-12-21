@@ -9,19 +9,43 @@ COMPOSE_FILE="$PROJECT_DIR/compose.yaml"
 ENV_FILE="$PROJECT_DIR/.env"
 LOG_FILE="/var/log/project-setup.log"
 
+if [ "${EUID}" -ne 0 ]; then
+  echo "ERROR: Please run this script as root or with sudo." >&2
+  exit 1
+fi
+
 mkdir -p "$(dirname "$LOG_FILE")"
 exec > >(tee -a "$LOG_FILE") 2>&1
 
 echo "=== [$(date -u +"%Y-%m-%dT%H:%M:%SZ")] Starting project setup ==="
 
-TARGET_USER="${SUDO_USER:-$USER}"
+TARGET_USER="${SUDO_USER:-${USER:-root}}"
+DEFAULT_DB_PASSWORD="ProjectDbPass123"
+
+# Helper to run apt-get only when needed
+APT_UPDATED=0
+ensure_packages() {
+  local missing=()
+  for pair in "$@"; do
+    local cmd="${pair%%:*}"
+    local pkg="${pair##*:}"
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+      missing+=("$pkg")
+    fi
+  done
+
+  if [ "${#missing[@]}" -gt 0 ]; then
+    if [ "$APT_UPDATED" -eq 0 ]; then
+      apt-get update -y
+      APT_UPDATED=1
+    fi
+    apt-get install -y --no-install-recommends "${missing[@]}"
+  fi
+}
 
 # --- R1: Repository provisioning (idempotent) ---
-echo "[R1] Ensuring git is installed..."
-if ! command -v git >/dev/null 2>&1; then
-  apt-get update -y
-  apt-get install -y --no-install-recommends git ca-certificates curl
-fi
+echo "[R1] Ensuring git, curl, and ca-certificates are installed..."
+ensure_packages "git:git" "curl:curl" "update-ca-certificates:ca-certificates"
 
 echo "[R1] Syncing repository at $PROJECT_DIR..."
 if [ ! -d "$PROJECT_DIR/.git" ]; then
@@ -29,39 +53,93 @@ if [ ! -d "$PROJECT_DIR/.git" ]; then
 else
   # Remove untracked fallback files before pulling so future R4 commits never collide
   for rel_path in compose.yaml db/init.sql; do
-    if [ -e "$PROJECT_DIR/$rel_path" ] && ! git -C "$PROJECT_DIR" ls-files --error-unmatch "$rel_path" >/dev/null 2>&1; then
+    if [ -e "$PROJECT_DIR/$rel_path" ] && ! git -c safe.directory="$PROJECT_DIR" -C "$PROJECT_DIR" ls-files --error-unmatch "$rel_path" >/dev/null 2>&1; then
       rm -f "$PROJECT_DIR/$rel_path"
     fi
   done
 
-  git -C "$PROJECT_DIR" fetch --all --prune
-  git -C "$PROJECT_DIR" pull --ff-only origin main || git -C "$PROJECT_DIR" pull --ff-only
+  git -c safe.directory="$PROJECT_DIR" -C "$PROJECT_DIR" fetch --all --prune
+  git -c safe.directory="$PROJECT_DIR" -C "$PROJECT_DIR" pull --ff-only origin main \
+    || git -c safe.directory="$PROJECT_DIR" -C "$PROJECT_DIR" pull --ff-only
 fi
 
 # --- R2: Docker & Compose setup + .env creation (idempotent) ---
-echo "[R2] Checking Docker and Compose installation..."
-if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
-  echo "[R2] Docker or Compose missing; installing via Docker's official apt repository..."
-  apt-get update -y
-  apt-get install -y --no-install-recommends ca-certificates curl gnupg
+install_docker_repo() {
+  ensure_packages "curl:curl" "gpg:gnupg" "update-ca-certificates:ca-certificates"
+
+  . /etc/os-release
+  local repo_id=""
+  local repo_codename=""
+
+  case "${ID:-}" in
+    ubuntu|debian)
+      repo_id="$ID"
+      repo_codename="${VERSION_CODENAME:-}"
+      ;;
+    *)
+      if [[ "${ID_LIKE:-}" == *ubuntu* ]] && [ -n "${UBUNTU_CODENAME:-}" ]; then
+        repo_id="ubuntu"
+        repo_codename="$UBUNTU_CODENAME"
+      elif [[ "${ID_LIKE:-}" == *debian* ]] && [ -n "${DEBIAN_CODENAME:-}" ]; then
+        repo_id="debian"
+        repo_codename="$DEBIAN_CODENAME"
+      else
+        echo "[R2] ERROR: Unsupported OS for automatic Docker apt install (ID=${ID:-unknown}). Please install Docker & Compose manually." >&2
+        exit 1
+      fi
+      ;;
+  esac
+
+  if [ -z "$repo_codename" ]; then
+    echo "[R2] ERROR: Could not determine OS codename from /etc/os-release." >&2
+    exit 1
+  fi
 
   install -m 0755 -d /etc/apt/keyrings
-  . /etc/os-release
-  curl -fsSL "https://download.docker.com/linux/${ID}/gpg" -o /etc/apt/keyrings/docker.asc
+  curl -fsSL "https://download.docker.com/linux/${repo_id}/gpg" -o /etc/apt/keyrings/docker.asc
   chmod a+r /etc/apt/keyrings/docker.asc
 
   cat <<EOF > /etc/apt/sources.list.d/docker.list
-deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/${ID} ${VERSION_CODENAME} stable
+deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/${repo_id} ${repo_codename} stable
 EOF
 
   apt-get update -y
+  APT_UPDATED=1
+}
+
+echo "[R2] Checking Docker and Compose installation..."
+if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+  echo "[R2] Docker and Compose v2 are already installed; skipping installation."
+elif command -v docker >/dev/null 2>&1; then
+  echo "[R2] Docker is installed, but 'docker compose' v2 is missing; installing Compose plugin..."
+  if [ "$APT_UPDATED" -eq 0 ]; then
+    apt-get update -y
+    APT_UPDATED=1
+  fi
+  if ! apt-get install -y --no-install-recommends docker-compose-plugin >/dev/null 2>&1 \
+     && ! apt-get install -y --no-install-recommends docker-compose-v2 >/dev/null 2>&1; then
+    install_docker_repo
+    apt-get install -y --no-install-recommends docker-compose-plugin
+  fi
+else
+  echo "[R2] Docker missing; installing via Docker's official apt repository..."
+  install_docker_repo
   apt-get install -y --no-install-recommends docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 fi
 
-echo "[R2] Enabling and starting docker service..."
-systemctl enable --now docker
+echo "[R2] Ensuring docker service is running..."
+if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+  systemctl enable --now docker
+elif command -v service >/dev/null 2>&1; then
+  service docker start || true
+fi
 
-if id "$TARGET_USER" >/dev/null 2>&1; then
+if ! docker info >/dev/null 2>&1; then
+  echo "[R2] ERROR: Docker daemon is not running or not reachable." >&2
+  exit 1
+fi
+
+if id "$TARGET_USER" >/dev/null 2>&1 && [ "$TARGET_USER" != "root" ]; then
   usermod -aG docker "$TARGET_USER" || true
 fi
 
@@ -69,14 +147,22 @@ echo "[R2] Ensuring .env exists with DB_PASSWORD..."
 if [ ! -f "$ENV_FILE" ]; then
   if [ -f "$PROJECT_DIR/.env.example" ]; then
     cp "$PROJECT_DIR/.env.example" "$ENV_FILE"
-    sed -i 's/^DB_PASSWORD=.*/DB_PASSWORD=ProjectDbPass123/' "$ENV_FILE"
+    if grep -q '^DB_PASSWORD=' "$ENV_FILE"; then
+      sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=${DEFAULT_DB_PASSWORD}/" "$ENV_FILE"
+    else
+      printf '\nDB_PASSWORD=%s\n' "$DEFAULT_DB_PASSWORD" >> "$ENV_FILE"
+    fi
   else
-    cat <<'EOF' > "$ENV_FILE"
-DB_PASSWORD=ProjectDbPass123
-EOF
+    printf 'DB_PASSWORD=%s\n' "$DEFAULT_DB_PASSWORD" > "$ENV_FILE"
   fi
-  chmod 600 "$ENV_FILE"
+elif ! grep -qE '^DB_PASSWORD=.+$' "$ENV_FILE"; then
+  if grep -q '^DB_PASSWORD=' "$ENV_FILE"; then
+    sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=${DEFAULT_DB_PASSWORD}/" "$ENV_FILE"
+  else
+    printf '\nDB_PASSWORD=%s\n' "$DEFAULT_DB_PASSWORD" >> "$ENV_FILE"
+  fi
 fi
+chmod 600 "$ENV_FILE"
 
 # --- R3 / R4: Use R4's compose.yaml & db/init.sql if present, else fallback ---
 mkdir -p "$DB_DIR"
@@ -199,4 +285,3 @@ if id "$TARGET_USER" >/dev/null 2>&1; then
 fi
 
 echo "=== [$(date -u +"%Y-%m-%dT%H:%M:%SZ")] Setup completed cleanly ==="
-```[cite: 1]
